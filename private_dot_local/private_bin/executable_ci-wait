@@ -33,7 +33,11 @@ Options:
                TARGET must be a PR. After the checks pass, keep waiting until the
                PR is merged. It only waits: enable GitHub's automerge yourself
                (gh pr merge --auto --squash) or merge by hand. It warns once if
-               automerge is off. --timeout covers the whole wait.
+               automerge is off, and once if new commits land on the PR after
+               the checks passed. --timeout covers the whole wait.
+               It listens for PR events (gh event listen) and re-reads the PR when
+               one arrives, or every 5 minutes. If GitHub won't deliver events, it
+               polls every --interval seconds instead.
 
 Exit codes:
   0  every check passed (success, neutral, or skipped); with --until-merged,
@@ -43,6 +47,7 @@ Exit codes:
   3  --timeout reached with checks (or the merge, with --until-merged) pending
   4  no checks appeared within 120 seconds
   5  --until-merged: the PR was closed without merging
+  6  --until-merged: the PR has a merge conflict
 EOF
 }
 
@@ -52,6 +57,22 @@ die() {
 }
 # Any unexpected failure must not exit 1, which means "CI failed".
 trap 'die "unexpected error on line $LINENO"' ERR
+
+gh_err=$(mktemp) listen_log='' listener_pid='' events_fd=''
+cleanup() {
+	[[ -z $listener_pid ]] || kill "$listener_pid" 2>/dev/null || true
+	rm -f "$gh_err" "$listen_log"
+}
+trap cleanup EXIT
+
+# In agent sessions gh prints hints on stderr, such as "use gh event listen instead of polling",
+# on every call that touches a PR. Show gh's stderr only when the call fails.
+gh() {
+	local rc=0
+	command gh "$@" 2>"$gh_err" || rc=$?
+	((rc == 0)) || cat "$gh_err" >&2
+	return "$rc"
+}
 
 repo=${GH_REPO:-} interval=10 settle=30 timeout=3600 target= until_merged=0 pr=
 while (($#)); do
@@ -95,7 +116,8 @@ fi
 
 if [[ $target =~ ^#?[0-9]+$ || $target == https://*/pull/* ]]; then
 	pr=${target#\#}
-	sha=$(gh pr view "$pr" -R "$repo" --json headRefOid -q .headRefOid) || die "PR $target not found in $repo"
+	IFS=$'\t' read -r sha pr_url < <(gh pr view "$pr" -R "$repo" --json headRefOid,url -q '[.headRefOid, .url] | @tsv') ||
+		die "PR $target not found in $repo"
 else
 	((!until_merged)) || die "--until-merged needs a PR number or URL as TARGET"
 	if [[ -z $target ]]; then
@@ -205,13 +227,48 @@ report() {
 	fi
 }
 
+# Starts `gh event listen` on the PR in the background, and opens events_fd to read its events.
+# Returns 1 if it isn't listening within 10 seconds, for example when events aren't enabled for
+# the account. gh reports "Listening for events." on stderr once it's attached.
+start_listener() {
+	local i
+	listen_log=$(mktemp)
+	coproc listener {
+		exec gh event listen --resource "$pr_url" --follow 2>"$listen_log" \
+			--event com.github.pull_request.state.changed.v1,com.github.pull_request.merge_conflict.v1,com.github.pull_request.head.changed.v1
+	}
+	# shellcheck disable=SC2154 # Bash sets listener_PID for the coproc.
+	listener_pid=$listener_PID
+	# Bash unsets the coproc's variables when it exits, so keep the descriptor under our own name.
+	exec {events_fd}<&"${listener[0]}"
+	for ((i = 0; i < 50; i++)); do
+		grep -q 'Listening for events' "$listen_log" && return 0
+		kill -0 "$listener_pid" 2>/dev/null || break
+		sleep 0.2
+	done
+	echo "ci-wait: can't listen for PR events ($(head -n 1 "$listen_log")); polling every ${interval}s" >&2
+	stop_listener
+	return 1
+}
+
+stop_listener() {
+	kill "$listener_pid" 2>/dev/null || true
+	exec {events_fd}<&-
+	listener_pid='' events_fd=''
+}
+
 # After the checks pass, waits for the PR to merge (--until-merged). Only waits: never merges.
+# An event only wakes the loop early: the loop reads the PR again either way, so an event missed
+# while gh reconnects delays the result by one poll at most.
 wait_merged() {
-	local state auto warned=0
+	local state mergeable head auto warned_auto=0 warned_head=0 wait=$interval remaining rc
 	echo "ci-wait: checks passed; waiting for PR $pr to merge" >&2
+	! start_listener || wait=300
 	while :; do
-		IFS=$'\t' read -r state auto < <(gh pr view "$pr" -R "$repo" --json state,autoMergeRequest \
-			-q '[.state, (.autoMergeRequest != null | tostring)] | @tsv') || die "can't read PR $pr"
+		IFS=$'\t' read -r state mergeable head auto < <(gh pr view "$pr" -R "$repo" \
+			--json state,mergeable,headRefOid,autoMergeRequest \
+			-q '[.state, .mergeable, .headRefOid, (.autoMergeRequest != null | tostring)] | @tsv') ||
+			die "can't read PR $pr"
 		case $state in
 		MERGED)
 			echo "ci-wait: PR $pr merged"
@@ -222,15 +279,37 @@ wait_merged() {
 			exit 5
 			;;
 		esac
-		if [[ $auto == false && $warned == 0 ]]; then
-			echo "ci-wait: warning: automerge is not enabled on PR $pr; waiting for a manual merge" >&2
-			warned=1
+		if [[ $mergeable == CONFLICTING ]]; then
+			echo "ci-wait: PR $pr has a merge conflict"
+			exit 6
 		fi
-		if ((SECONDS - start >= timeout)); then
+		if [[ $head != "$sha" && $warned_head == 0 ]]; then
+			echo "ci-wait: warning: PR $pr has new commits (${head:0:12}); the checks above ran on ${sha:0:12}" >&2
+			warned_head=1
+		fi
+		if [[ $auto == false && $warned_auto == 0 ]]; then
+			echo "ci-wait: warning: automerge is not enabled on PR $pr; waiting for a manual merge" >&2
+			warned_auto=1
+		fi
+
+		remaining=$((timeout - (SECONDS - start)))
+		if ((remaining <= 0)); then
 			echo "ci-wait: timed out waiting for PR $pr to merge"
 			exit 3
 		fi
-		sleep "$interval"
+		((remaining > wait)) && remaining=$wait
+		if [[ -z $events_fd ]]; then
+			sleep "$remaining"
+			continue
+		fi
+		# read returns >128 on timeout, which only means no event arrived. 1 means gh exited.
+		rc=0
+		read -r -t "$remaining" -u "$events_fd" _ || rc=$?
+		if ((rc > 0 && rc <= 128)); then
+			echo "ci-wait: PR event stream ended; polling every ${interval}s" >&2
+			stop_listener
+			wait=$interval
+		fi
 	done
 }
 
