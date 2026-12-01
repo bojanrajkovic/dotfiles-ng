@@ -1,0 +1,15 @@
+#!/bin/bash
+{{ if ne .chezmoi.os "linux" -}}
+echo "Not Linux, leaving the login shell alone"
+exit 0
+{{ end -}}
+set -euo pipefail
+
+zsh_path=$(command -v zsh) || { echo "zsh not installed, skipping chsh" >&2; exit 0; }
+current=$(getent passwd "$USER" | cut -d: -f7)
+if [ "$current" = "$zsh_path" ]; then
+    echo "Login shell is already $zsh_path"
+    exit 0
+fi
+echo "Changing login shell to $zsh_path (takes effect on next login)..."
+chsh -s "$zsh_path"

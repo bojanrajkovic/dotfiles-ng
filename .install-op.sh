@@ -16,6 +16,10 @@ set -eu
 # GitHub release tarball. `op-forward update` self-updates afterwards.
 OP_FORWARD_VERSION="1.1.0"
 
+# The host class comes from .chezmoi.toml.tmpl's hook args. Desktops skip
+# op-forward: they're used directly, not over SSH from the Mac.
+HOST_CLASS="${1:-server}"
+
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"
 MISE="$BIN/mise"
@@ -45,6 +49,8 @@ install_linux() {
             install -m 755 "$SOURCE_DIR/private_dot_local/private_bin/executable_$script" "$BIN/$script"
         fi
     done
+
+    [ "$HOST_CLASS" = desktop ] && return 0
 
     if [ -x "$BIN/op-forward" ] && [ -x "$BIN/op" ] && [ -f "$TOKEN_DIR/refresh.token" ]; then
         return 0
