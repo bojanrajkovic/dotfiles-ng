@@ -1,8 +1,14 @@
 [tools]
+{{ if ne .hostClass "desktop" -}}
 "aqua:containerd/nerdctl" = { version = "latest", postinstall = "sudo ln -sf $MISE_TOOL_INSTALL_PATH/nerdctl /usr/local/bin/nerdctl" }
 # github: backend, not aqua: aqua's buildkit asset template ("AssetWithoutExt")
 # fails in mise 2026.10. github: flattens the tarball, so buildctl sits at the
 # install root.
 "github:moby/buildkit" = { version = "latest", postinstall = "sudo ln -sf $MISE_TOOL_INSTALL_PATH/buildctl /usr/local/bin/buildctl" }
+{{ else -}}
+# Desktops build with podman/buildah locally, or with buildx against the
+# cluster's builder.
+"aqua:docker/buildx" = "latest"
+{{ end -}}
 # fend releases only ship Linux binaries; macOS gets it from the Brewfile.
 "github:printfn/fend" = "latest"

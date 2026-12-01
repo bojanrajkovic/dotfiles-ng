@@ -1,7 +1,11 @@
 {{- $profile := promptStringOnce . "profile" "Profile (personal/work)" -}}
+{{- /* server: headless boxes reached over SSH from the Mac (op-forward, op-gate,
+       nerdctl, xdg-open forwarding). desktop: a Linux workstation used directly. */ -}}
+{{- $hostClass := promptChoiceOnce . "hostClass" "Host class" (list "server" "desktop") "server" -}}
 
 [data]
   profile = {{ $profile | quote }}
+  hostClass = {{ $hostClass | quote }}
 {{ if eq $profile "personal" -}}
   sshPrivateKeyItem = "SSH Key - MiniPC Private"
   sshPublicKeyItem = "SSH Key - MiniPC Public"
@@ -10,6 +14,7 @@
 [hooks.read-source-state.pre]
   # Installs the official op before any template reads 1Password.
   command = {{ joinPath .chezmoi.sourceDir ".install-op.sh" | quote }}
+  args = [{{ $hostClass | quote }}]
 
 [onepassword]
 {{- if eq .chezmoi.os "linux" }}

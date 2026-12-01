@@ -8,7 +8,45 @@ exit 0
 
 set -euo pipefail
 
-{{ if $debian -}}
+{{ if and $debian (eq .hostClass "desktop") -}}
+echo "Installing Debian/Ubuntu desktop packages..."
+
+# Tailscale ships its own apt repo, keyed by the Ubuntu codename (elementary
+# reports its own ID but carries UBUNTU_CODENAME).
+{{- $codename := get .chezmoi.osRelease "ubuntuCodename" | default (get .chezmoi.osRelease "versionCodename") }}
+if [ ! -f /etc/apt/sources.list.d/tailscale.list ]; then
+    sudo apt-get install -y curl
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/{{ $codename }}.noarmor.gpg \
+        | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/{{ $codename }}.tailscale-keyring.list \
+        | sudo tee /etc/apt/sources.list.d/tailscale.list >/dev/null
+fi
+
+sudo apt-get update
+sudo apt-get install -y \
+    git \
+    curl \
+    zsh \
+    htop \
+    mosh \
+    libperl-dev \
+    libssl-dev \
+    tmux \
+    units \
+    socat \
+    mediainfo \
+    kitty \
+    syncthing \
+    tailscale \
+    podman \
+    buildah \
+    uidmap \
+    slirp4netns \
+    fuse-overlayfs
+
+# Syncthing runs as a user service; it backs ~/Working -> ~/Sync/Working.
+systemctl --user enable --now syncthing.service
+{{ else if $debian -}}
 echo "Installing Debian packages..."
 
 # emacs-nox: hagal is headless. tailscale needs Tailscale's own apt repo, and

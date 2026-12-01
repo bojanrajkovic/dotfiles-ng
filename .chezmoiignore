@@ -24,9 +24,27 @@ label-ssh-forward-ports-selinux.sh
 .ssh/rc
 {{ end }}
 
+{{ if eq .hostClass "desktop" }}
+{{- /* No op-forward/op-gate, SSH forwarding, k3s, Emacs, Groundcrew or Loupe here. */}}
+.local/bin/op-mac
+.local/bin/op-gate
+.config/op-gate.env
+.local/bin/open-local
+.local/bin/xdg-open
+.local/share/ssh_remote_xdg_open
+.ssh/rc
+setup-nerdctl-socket-group.sh
+label-ssh-forward-ports-selinux.sh
+enable-linger.sh
+install-spacemacs.sh
+.spacemacs
+.config/groundcrew
+.aws/credentials
+{{ end }}
+
 {{ if ne .chezmoi.os "darwin" }}
 .Brewfile
-.config/kitty
+{{ if ne .hostClass "desktop" }}.config/kitty{{ end }}
 install-brew-packages.sh
 .local/bin/ssh-remote-xdg-open-handler
 setup-ssh-remote-xdg-open-macos.sh
