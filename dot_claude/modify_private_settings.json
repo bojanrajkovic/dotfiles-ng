@@ -15,6 +15,7 @@
       "statusLine"
       "syntaxHighlightingDisabled"
       "alwaysThinkingEnabled"
+      "autoCompactWindow"
       "showClearContextOnPlanAccept"
       "autoUpdatesChannel"
       "tui"
