@@ -21,6 +21,7 @@ label-ssh-forward-ports-selinux.sh
 .local/bin/op-mac
 .local/share/ssh_remote_xdg_open
 .ssh/rc
+.config/systemd
 {{ end }}
 
 {{ if and (ne .chezmoi.os "linux") (ne .hostClass "remote-mac") }}
