@@ -18,7 +18,7 @@ for _sock in "$XDG_RUNTIME_DIR/ssh-agent.socket" "$XDG_RUNTIME_DIR/openssh_agent
 done
 unset _sock
 {{ end -}}
-{{ if eq .hostClass "desktop" -}}
+{{ if or (eq .hostClass "desktop") (eq .hostClass "remote-mac") -}}
 export EDITOR=nano
 {{ else -}}
 export EDITOR="emacsclient -a nano"

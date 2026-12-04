@@ -1,5 +1,14 @@
 # macOS Homebrew packages (things not available via mise)
+{{ if eq .hostClass "remote-mac" }}
+# Claude Code's Bash tool runs under this (macOS ships bash 3.2); see dot_bashrc.tmpl.
+brew "bash"
+# Use the formula instead of the app: the formula's daemon runs before login.
+brew "tailscale"
 
+cask "1password"
+cask "claude"
+cask "google-chrome"
+{{ else }}
 # Taps
 tap "ekovshilovsky/tap"
 
@@ -27,3 +36,4 @@ cask "slack"
 cask "tailscale-app"
 cask "zed"
 cask "raycast"
+{{ end -}}
