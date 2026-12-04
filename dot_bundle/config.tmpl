@@ -1,0 +1,8 @@
+{{- /* rubygems.org downloads go through the home package store. Bundler uses
+       rubygems.org itself when the store doesn't respond within fallback_timeout
+       seconds. Bundler's config parser supports only a subset of YAML, without
+       comments. This is a template comment, so chezmoi leaves it out of the
+       rendered file. */ -}}
+---
+BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/: "{{ .packageStore }}/gems/"
+BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/__FALLBACK_TIMEOUT: "1"

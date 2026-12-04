@@ -4,7 +4,7 @@ stty -ixon
 
 # Environment shared with ~/.bashrc (see .chezmoitemplates/shell_env), set early
 # in initialization in case something goes sideways. Includes mise activation.
-{{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi "hostClass" .hostClass) }}
+{{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi "hostClass" .hostClass "profile" .profile "packageStore" .packageStore) }}
 
 # History
 setopt HIST_IGNORE_ALL_DUPS
