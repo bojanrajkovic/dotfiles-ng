@@ -26,7 +26,7 @@ bindkey -e
 # Remove path separator from WORDCHARS
 WORDCHARS=${WORDCHARS//[\/]}
 
-{{ if eq .chezmoi.os "linux" -}}
+{{ if or (eq .chezmoi.os "linux") (eq .hostClass "remote-mac") -}}
 # mise activate's precmd hook (_mise_hook_precmd, registered in shell_env)
 # re-prepends its managed tool directories on every prompt cycle, which
 # undoes the one-time `export PATH=...` in shell_env as soon as the first
