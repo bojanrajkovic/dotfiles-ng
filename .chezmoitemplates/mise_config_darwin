@@ -1,2 +1,7 @@
 [tools]
 # macOS-specific tools go here
+{{- if eq .hostClass "remote-mac" }}
+# xcodes installs Xcode. Run `xcodes install --latest` once and sign in with an
+# Apple ID.
+xcodes = "latest"
+{{- end }}
