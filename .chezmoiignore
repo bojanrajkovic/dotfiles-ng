@@ -19,12 +19,15 @@ label-ssh-forward-ports-selinux.sh
 .local/bin/open-local
 .local/bin/xdg-open
 .local/bin/op-mac
+.local/share/ssh_remote_xdg_open
+.ssh/rc
+{{ end }}
+
+{{ if and (ne .chezmoi.os "linux") (ne .hostClass "remote-mac") }}
 .local/bin/op-gate
 .local/bin/op-real
 .local/bin/with-op
 .config/op-gate.env
-.local/share/ssh_remote_xdg_open
-.ssh/rc
 {{ end }}
 
 {{ if eq .hostClass "desktop" }}

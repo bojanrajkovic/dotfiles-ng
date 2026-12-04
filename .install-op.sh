@@ -8,8 +8,9 @@
 # Both OSes: chezmoi reads 1Password with the official op, installed through
 # mise. On Linux it calls op-real, so run `eval "$(op-real signin)"` first.
 #
-# Linux also gets op-forward and its `op` shim, which Claude sessions use for
-# op-gate and op-mac (see with-op). chezmoi doesn't need them.
+# Linux and remote-mac hosts also install op-forward and its `op` shim. Claude
+# sessions use them for op-gate and, on Linux only, for op-mac (see with-op).
+# chezmoi doesn't need them.
 set -eu
 
 # op-forward's apt/dnf repos were dead as of 2026-08-28, so this uses the
@@ -39,7 +40,7 @@ install_real_op() {
     "$MISE" reshim
 }
 
-install_linux() {
+install_op_scripts() {
     # chezmoi manages op-real and with-op too; these copies only have to exist
     # before the first apply, and the contents match, so apply leaves them alone.
     mkdir -p "$BIN"
@@ -49,25 +50,21 @@ install_linux() {
             install -m 755 "$SOURCE_DIR/private_dot_local/private_bin/executable_$script" "$BIN/$script"
         fi
     done
+}
 
-    [ "$HOST_CLASS" = desktop ] && return 0
-
-    if [ -x "$BIN/op-forward" ] && [ -x "$BIN/op" ] && [ -f "$TOKEN_DIR/refresh.token" ]; then
-        return 0
-    fi
-
-    mkdir -p "$TOKEN_DIR"
-
+# Installs op-forward and its `op` shim if they're missing. $1 is the OS name in
+# the release archive: linux or darwin.
+install_op_forward() {
     if [ ! -x "$BIN/op-forward" ]; then
         echo "Installing op-forward ${OP_FORWARD_VERSION}..." >&2
         case "$(uname -m)" in
             x86_64) arch=amd64 ;;
-            aarch64) arch=arm64 ;;
+            aarch64|arm64) arch=arm64 ;;
             *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
         esac
         tmp="$(mktemp -d)"
         trap 'rm -rf "$tmp"' EXIT
-        archive="op-forward_${OP_FORWARD_VERSION}_linux_${arch}.tar.gz"
+        archive="op-forward_${OP_FORWARD_VERSION}_$1_${arch}.tar.gz"
         curl -fsSL "https://github.com/ekovshilovsky/op-forward/releases/download/v${OP_FORWARD_VERSION}/${archive}" -o "$tmp/$archive"
         tar -xzf "$tmp/$archive" -C "$tmp"
         install -m 755 "$tmp/op-forward" "$BIN/op-forward"
@@ -77,6 +74,19 @@ install_linux() {
         echo "Installing op-forward's op shim..." >&2
         "$BIN/op-forward" install
     fi
+}
+
+install_linux() {
+    install_op_scripts
+
+    [ "$HOST_CLASS" = desktop ] && return 0
+
+    if [ -x "$BIN/op-forward" ] && [ -x "$BIN/op" ] && [ -f "$TOKEN_DIR/refresh.token" ]; then
+        return 0
+    fi
+
+    mkdir -p "$TOKEN_DIR"
+    install_op_forward linux
 
     if [ ! -f "$TOKEN_DIR/refresh.token" ]; then
         cat >&2 <<EOF
@@ -95,6 +105,12 @@ EOF
 
 case "$(uname -s)" in
     Linux) install_real_op; install_linux ;;
-    Darwin) install_real_op ;;
+    Darwin)
+        install_real_op
+        if [ "$HOST_CLASS" = remote-mac ]; then
+            install_op_scripts
+            install_op_forward darwin
+        fi
+        ;;
     *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
 esac
