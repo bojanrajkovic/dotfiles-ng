@@ -4,6 +4,9 @@
 .ssh/allowed_signers
 .ha_token
 setup-samba.sh
+{{- /* Both point at the home package store. */}}
+.cargo
+.bundle
 {{ end }}
 
 {{- /* Scripts are matched by target name, as `chezmoi status` shows them:

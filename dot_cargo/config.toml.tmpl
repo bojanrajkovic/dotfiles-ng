@@ -1,0 +1,7 @@
+# crates.io downloads go through the home package store. Cargo uses only this
+# source, so downloads fail when the store is unreachable.
+[source.crates-io]
+replace-with = "packages"
+
+[source.packages]
+registry = "sparse+{{ .packageStore }}/cargo/index/"

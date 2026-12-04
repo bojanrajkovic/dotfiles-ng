@@ -1,7 +1,8 @@
 {{- /*
   Environment shared by ~/.zshrc and ~/.bashrc. Everything here must be valid
   in both shells. Included with:
-    {{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi) }}
+    {{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi "hostClass" .hostClass
+         "profile" .profile "packageStore" .packageStore) }}
   Claude Code's Bash tool runs under bash (CLAUDE_CODE_SHELL), so this is the
   part of the environment it sees. Keep interactive-only setup (prompt, key
   bindings, aliases, completions) in dot_zshrc.tmpl.
@@ -37,6 +38,20 @@ export DEV_IDENTITY="Developer ID Application: Bojan Rajkovic (FP2BC7CW97)"
 # Only use uv-managed Python
 export UV_MANAGED_PYTHON=1
 
+{{ if eq .profile "personal" -}}
+# Go, pnpm and pip install through the home package store. Cargo reads the store's
+# URL from ~/.cargo/config.toml, and Bundler reads it from ~/.bundle/config. uv, npm
+# and OpenTofu use the public registries, because installing through the store would
+# change their committed lockfiles.
+# The store is reachable only from the home network or over Tailscale. Elsewhere, Go
+# falls back to proxy.golang.org. The `|` after the store's URL makes Go fall back after
+# any error; with a comma it would fall back only after a 404 or 410. For pnpm and pip, run
+# `unset pnpm_config_registry PIP_INDEX_URL` to use the public registries.
+export GOPROXY="{{ .packageStore }}/go|https://proxy.golang.org,direct"
+export pnpm_config_registry="{{ .packageStore }}/npm/"
+export PIP_INDEX_URL="{{ .packageStore }}/simple/"
+
+{{ end -}}
 # Initialize mise first (sets up PATH)
 eval "$(~/.local/bin/mise activate {{ .shell }})"
 
