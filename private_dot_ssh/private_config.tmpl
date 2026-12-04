@@ -9,3 +9,11 @@ Host {{ .aliases | join " " }}
     ControlPath ~/.ssh/sockets/{{ index .aliases 0 }}-ctrl
     ControlPersist 10m
 {{ end -}}
+{{- if eq .chezmoi.os "darwin" }}
+
+# macOS can ship /etc/ssh/crypto.conf, which puts the FIPS curves (ecdh-sha2-nistp256) ahead of
+# OpenSSH's hybrid post-quantum key exchange. This restores OpenSSH's own order. It's macOS-only
+# because OpenSSH before 9.9 rejects the unknown mlkem name, which would break ssh on older Linux.
+Host *
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256
+{{- end }}
