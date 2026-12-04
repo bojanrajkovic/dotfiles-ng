@@ -60,6 +60,21 @@ setup-op-forward-macos.sh
 setup-samba.sh
 {{ end }}
 
+{{ if eq .hostClass "remote-mac" }}
+{{- /* Skip the files for SSH forwarding, the op-forward daemons, Emacs, kitty,
+       Groundcrew, and Paprika. */}}
+.ssh/config
+.local/bin/ssh-remote-xdg-open-handler
+setup-ssh-remote-xdg-open-macos.sh
+setup-op-forward-macos.sh
+install-spacemacs.sh
+.spacemacs
+.config/kitty
+install-kitty-terminfo-macos.sh
+.config/groundcrew
+Library/Preferences/mcp-paprika
+{{ end }}
+
 {{ if eq .chezmoi.os "darwin" }}
 .config/mcp-paprika
 {{ end }}

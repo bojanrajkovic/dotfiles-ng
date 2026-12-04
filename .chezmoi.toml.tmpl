@@ -1,7 +1,8 @@
 {{- $profile := promptStringOnce . "profile" "Profile (personal/work)" -}}
 {{- /* server: headless boxes reached over SSH from the Mac (op-forward, op-gate,
-       nerdctl, xdg-open forwarding). desktop: a Linux workstation used directly. */ -}}
-{{- $hostClass := promptChoiceOnce . "hostClass" "Host class" (list "server" "desktop") "server" -}}
+       nerdctl, xdg-open forwarding). desktop: a Linux workstation used directly.
+       remote-mac: a Mac that hosts remote Claude sessions. */ -}}
+{{- $hostClass := promptChoiceOnce . "hostClass" "Host class" (list "server" "desktop" "remote-mac") "server" -}}
 
 [data]
   profile = {{ $profile | quote }}
