@@ -15,6 +15,9 @@ Host {{ .aliases | join " " }}
 # agent, so other connections to Ix can't use the key.
 Host ix-sudo
     HostName ix
+    # Skip zellij. An existing session still uses an older SSH_AUTH_SOCK, so sudo can't reach the
+    # agent that this connection forwards.
+    SetEnv LC_NO_ZELLIJ=1
     ForwardAgent "{{ .chezmoi.homeDir }}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
 {{- end }}
 {{- if eq .chezmoi.os "darwin" }}
