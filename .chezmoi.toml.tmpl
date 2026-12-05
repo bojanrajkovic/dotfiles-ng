@@ -29,3 +29,10 @@
   mode = "account"
   # chezmoi runs `op signin` itself only when no session exists.
   prompt = true
+{{- if eq $hostClass "remote-mac" }}
+
+[env]
+  # Makes op ask for the account password. Without this setting, op asks the 1Password app to
+  # approve the sign-in, and the app can't show that prompt to an SSH session.
+  OP_BIOMETRIC_UNLOCK_ENABLED = "false"
+{{- end }}
