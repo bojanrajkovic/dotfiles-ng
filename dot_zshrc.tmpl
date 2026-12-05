@@ -99,8 +99,10 @@ export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 # Ctrl-T specific options - show file preview
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:500 {}'"
 
-# Add our local ed25519 key to ssh-agent, once per agent.
-ssh-add -l >/dev/null 2>&1 || ssh-add
+# Add our local ed25519 key to ssh-agent, once per agent. `ssh-add -l` exits 1 when the agent is
+# empty and 2 when there's no agent. An SSH session on a Mac has no agent.
+ssh-add -l >/dev/null 2>&1
+[[ $? -eq 1 ]] && ssh-add
 
 # Run a command and pick from its output with fzf: `fuzz kubectl get pods -A`
 function fuzz() {
