@@ -5,6 +5,8 @@
 keybinds clear-defaults=true {
     locked {
         bind "Ctrl Alt g" { SwitchToMode "normal"; }
+        bind "Alt h" { MoveFocusOrTab "left"; }
+        bind "Alt l" { MoveFocusOrTab "right"; }
     }
     pane {
         bind "left" { MoveFocus "left"; }
