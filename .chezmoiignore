@@ -86,3 +86,8 @@ Library/Preferences/mcp-paprika
 {{ if eq .chezmoi.os "linux" }}
 Library
 {{ end }}
+
+{{- /* Only a personal Mac uses the 1Password SSH agent, to reach Ix. */}}
+{{ if or (ne .chezmoi.os "darwin") (ne .profile "personal") (eq .hostClass "remote-mac") }}
+.config/1Password
+{{ end }}

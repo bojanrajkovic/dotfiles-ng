@@ -9,6 +9,14 @@ Host {{ .aliases | join " " }}
     ControlPath ~/.ssh/sockets/{{ index .aliases 0 }}-ctrl
     ControlPersist 10m
 {{ end -}}
+{{- if eq .profile "personal" }}
+
+# sudo on Ix accepts a signature from the 1Password "Ix sudo" key. Only this alias forwards the
+# agent, so other connections to Ix can't use the key.
+Host ix-sudo
+    HostName ix
+    ForwardAgent "{{ .chezmoi.homeDir }}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+{{- end }}
 {{- if eq .chezmoi.os "darwin" }}
 
 # macOS can ship /etc/ssh/crypto.conf, which puts the FIPS curves (ecdh-sha2-nistp256) ahead of

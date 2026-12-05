@@ -1,0 +1,4 @@
+# Lists the keys that the 1Password SSH agent offers. `ssh ix-sudo` forwards the agent to Ix, so list
+# only keys that Ix is allowed to use.
+[[ssh-keys]]
+item = "Ix sudo"
