@@ -48,7 +48,7 @@ eval "$(chezmoi completion zsh)"
 # Initialize starship
 eval "$(starship init zsh)"
 
-{{ if eq .chezmoi.os "linux" -}}
+{{ if or (eq .chezmoi.os "linux") (eq .hostClass "remote-mac") -}}
 # Auto-attach to Zellij on SSH/Mosh login. `LC_NO_ZELLIJ=1 ssh <host>` skips it
 # (ssh forwards LC_* by default) for a plain shell when zellij itself is broken.
 if [[ -z "$ZELLIJ" && -z "$LC_NO_ZELLIJ" ]] && [[ -n "$SSH_CONNECTION" || -n "$SSH_TTY" ]]; then
