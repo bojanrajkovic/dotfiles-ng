@@ -64,6 +64,11 @@ setup-op-forward-macos.sh
 setup-samba.sh
 {{ end }}
 
+{{ if ne .hostClass "remote-mac" }}
+{{- /* Only Ix needs it, for OrbStack's docker over SSH. */}}
+.zshenv
+{{ end }}
+
 {{ if eq .hostClass "remote-mac" }}
 {{- /* Skip the files for SSH forwarding, the op-forward daemons, Emacs, kitty,
        Groundcrew, and Paprika. */}}

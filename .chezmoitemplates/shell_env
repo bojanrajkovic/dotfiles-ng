@@ -70,3 +70,20 @@ export PATH="$HOME/.local/bin:$PATH"
 export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH={{ if eq (get .chezmoi.osRelease "id") "fedora" }}/usr/bin/chromium-browser{{ else }}/usr/bin/chromium{{ end }}
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 {{ end -}}
+{{ if or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop") -}}
+# Builds run on the homelab buildx builder (docs/runbooks/buildkit.md in the homelab repo). This
+# `docker` function sends buildx's own spans to Alloy, so each build is one trace from this machine
+# through buildkitd. It sets the OTLP variables only for `docker build` and `docker buildx`, because
+# every OpenTelemetry SDK reads them, including services under test.
+docker() {
+  case "$1" in
+    build|buildx)
+      OTEL_EXPORTER_OTLP_ENDPOINT=https://alloy.services.coderinserepeat.com:4318 \
+        OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+        OTEL_SERVICE_NAME=buildx \
+        command docker "$@"
+      ;;
+    *) command docker "$@" ;;
+  esac
+}
+{{ end -}}
