@@ -4,4 +4,9 @@
 # xcodes installs Xcode. Run `xcodes install --latest` once and sign in with an
 # Apple ID.
 xcodes = "latest"
+{{- else }}
+# Installs only the Docker CLI and buildx. Builds go to the homelab buildx builder,
+# and containers run on Ix (docs/runbooks/buildkit.md in the homelab repo).
+"aqua:docker/cli" = "latest"
+"aqua:docker/buildx" = "latest"
 {{- end }}

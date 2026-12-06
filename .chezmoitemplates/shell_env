@@ -28,9 +28,6 @@ export EDITOR="emacsclient -a nano"
 {{ if eq .hostClass "remote-mac" -}}
 # OrbStack's docker CLI lives here. Its docker context finds the socket.
 export PATH="$HOME/.orbstack/bin:$PATH"
-{{- else -}}
-# colima's docker socket isn't at the default /var/run/docker.sock path.
-export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
 {{- end }}
 
 # Hermes's build.sh signs dev builds with this identity. Every dev build then

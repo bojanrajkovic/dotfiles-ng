@@ -1,0 +1,5 @@
+#!/bin/sh
+# The Docker CLI runs plugins from this directory. This script execs mise's shim, so `docker buildx`
+# runs mise's active buildx version without relinking. The shim chooses its tool by argv[0], so it has to be exec'd
+# by its own path; a symlink named docker-buildx would fail.
+exec "$HOME/.local/share/mise/shims/docker-cli-plugin-docker-buildx" "$@"
