@@ -1,0 +1,4 @@
+# sshd runs remote commands, such as the laptops' `ssh ix docker system dial-stdio`, in a non-login
+# zsh with sshd's default PATH. zsh still reads this file for those commands, so this line adds
+# OrbStack's docker to PATH.
+export PATH="$HOME/.orbstack/bin:$PATH"

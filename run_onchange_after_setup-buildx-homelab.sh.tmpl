@@ -1,0 +1,29 @@
+#!/bin/bash
+{{- /* Laptops: Macs other than Ix, and Linux desktops. */}}
+{{- if not (or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop")) }}
+exit 0
+{{- end }}
+# Sets up the `homelab` buildx builder: amd64 builds on the cluster's buildkitd, arm64 builds in Ix's
+# OrbStack. See docs/runbooks/buildkit.md in the homelab repo.
+set -euo pipefail
+export PATH="$HOME/.local/share/mise/shims:$PATH"
+
+# Creates the `ix` Docker context, which reaches Ix's OrbStack over SSH. The builder's arm64 node runs
+# `docker exec` through this context, and on macOS `docker run` uses it too.
+docker context inspect ix >/dev/null 2>&1 || docker context create ix --docker host=ssh://ix
+
+# buildx won't mix drivers in one builder, so both nodes use the remote driver. The arm64 node
+# reaches Ix's BuildKit container with `docker exec` over the ix context, so Ix doesn't expose
+# BuildKit on a network port. Ix's own chezmoi script creates that container and sets its options.
+# To change them, edit that script, not this one.
+docker buildx rm homelab 2>/dev/null || true
+docker buildx create --name homelab --node cluster-amd64 --driver remote --platform linux/amd64 \
+  tcp://buildkit.gaur-kardashev.ts.net:1234
+docker buildx create --name homelab --append --node ix-arm64 --driver remote --platform linux/arm64 \
+  'docker-container://buildx_buildkit_ix-arm64?context=ix'
+docker buildx use --default --global homelab
+{{- if eq .chezmoi.os "darwin" }}
+
+# Plain `docker` commands go to Ix, which runs the only Docker engine this Mac uses.
+docker context use ix
+{{- end }}

@@ -64,6 +64,11 @@ setup-op-forward-macos.sh
 setup-samba.sh
 {{ end }}
 
+{{ if ne .hostClass "remote-mac" }}
+{{- /* Only Ix needs it, for OrbStack's docker over SSH. */}}
+.zshenv
+{{ end }}
+
 {{ if eq .hostClass "remote-mac" }}
 {{- /* Skip the files for SSH forwarding, the op-forward daemons, Emacs, kitty,
        Groundcrew, and Paprika. */}}
@@ -90,4 +95,9 @@ Library
 {{- /* Only a personal Mac uses the 1Password SSH agent, to reach Ix. */}}
 {{ if or (ne .chezmoi.os "darwin") (ne .profile "personal") (eq .hostClass "remote-mac") }}
 .config/1Password
+{{ end }}
+
+{{- /* Only the laptops use the homelab buildx builder (setup-buildx-homelab.sh). */}}
+{{ if not (or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop")) }}
+.docker
 {{ end }}

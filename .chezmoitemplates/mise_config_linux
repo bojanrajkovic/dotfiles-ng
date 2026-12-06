@@ -6,8 +6,10 @@
 # install root.
 "github:moby/buildkit" = { version = "latest", postinstall = "sudo ln -sf $MISE_TOOL_INSTALL_PATH/buildctl /usr/local/bin/buildctl" }
 {{ else -}}
-# Desktops build with podman/buildah locally, or with buildx against the
-# cluster's builder.
+# Desktops run containers with podman and build on the homelab buildx builder
+# (docs/runbooks/buildkit.md in the homelab repo). The Docker CLI runs buildx and
+# talks to Ix's OrbStack over SSH. Podman is the only container engine here.
+"aqua:docker/cli" = "latest"
 "aqua:docker/buildx" = "latest"
 {{ end -}}
 # fend releases only ship Linux binaries; macOS gets it from the Brewfile.
