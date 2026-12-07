@@ -46,7 +46,8 @@ and bodies, pull request titles and bodies. If it's written word and it's meant 
 human, it should follow these rules:
 
 - Use "Standard Technical English." Don't get too lost in project jargon, don't create project
-  specific jargon. Short and to the point is *always* preferable to volumes.
+  specific jargon. Short and to the point is *always* preferable to volumes. In chat, define an
+  acronym or tool term the first time it appears, especially one copied from an agent's report.
 - Don't dress ordinary things up as a "rule", "gate", "guard", or "backstop". A config check is a
   check, and a lint setting is a setting: say what it does. Don't lean on labels coined earlier in
   the conversation either; describe the behavior instead.
@@ -126,7 +127,9 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 
 * Run the /grill-with-docs skill to ask clarifying questions, sharpen the idea, brainstorm
   alternatives, and iterate on the design.
-* Read & explore the code for facts, use documentation as a guidepost.
+* Read & explore the code for facts, use documentation as a guidepost. When a design rests on a
+  physical device fact (its clock, its settings), ask me to read the device first; don't infer it
+  from logs or curve fits.
 * Before writing code for each issue, walk me through the design one section at a time, and stop for
   my go-ahead between sections. Each section says where its pieces land: which module, folder or
   file, and where tests and shared test helpers go. That way we can catch "should this live here or
@@ -140,10 +143,15 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 * Load the Skill tool and run `/ponytail-review` after designing and after writing code.
 * Run a code review at the appropriate altitude after each change — use the `/code-review` skill's
   patterns. Surface a recommendation for apply/defer, and look to fix problems structurally rather
-  than patching cases individually.
-* After the code review, run the `/copyedit` skill in a fresh subagent over the prose the change
-  adds or edits: comments, docs, test names, log messages, and the commit and PR text. Check each
-  finding, apply the ones that hold, and rerun the skill on anything you rewrote.
+  than patching cases individually. Leave the review level off unless I name one, and rank
+  edge-case findings last. Apply mechanical fixes yourself, but ask before a fix that changes a
+  settled design or shared structure (an app-wide context, a public function split, who owns a
+  metric).
+* After the code review, run the `/copyedit` skill over the prose the change adds or edits:
+  comments, docs, test names, log messages, the commit and PR text, issue bodies, and Outline
+  pages. Invoke it with the Skill tool; it forks its own subagent, so don't wrap it in an Agent.
+  Check each finding, apply the ones that hold, and rerun the skill on anything you rewrote,
+  including a reworded commit message.
 * Write/update documentation with the change, don't batch it for later.
 * Use TDD whenever it makes sense to. Tests go where logic can be wrong: parsing, time math,
   security checks, data writes. No tests, fixture cases, or CI steps for trivial wiring or
@@ -176,6 +184,10 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 * Don't add protections against mistakes no code path makes: redaction lists, lint settings,
   runtime checks, or CI steps for a misuse nothing does. When briefing a reviewer, don't list
   speculative risks; it'll invent a scenario and report it as a must-fix.
+* Keep debugging detail in logs and spans: error messages, stacks, and the values that explain a
+  failure. Never log a raw secret such as a whole token. Ask before adding any redaction.
+* Don't add code that caps memory, concurrency, or other resources to fit a limit nobody stated.
+  Report the measured peak and let me size the deployment.
 
 ## Tracing
 
@@ -184,9 +196,16 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 * A cheap pure function gets no span; its results become attributes on the caller's span. A pure
   function that can be slow (rendering, a regex over large input) gets one.
 * Use span events only for rare moments with no duration, such as a scheduled retry.
+* Before booting an app locally, start `docker.io/grafana/otel-lgtm` in podman with its ports
+  mapped away from 3000 and 4318, and point `OTEL_EXPORTER_OTLP_ENDPOINT` at its OTLP HTTP port.
+  Read traces in its Grafana (Tempo datasource uid `tempo`, login admin/admin) after about 20 s,
+  and report span trees with timings in chat. The homelab has no Tempo; Alloy sends traces to
+  Honeycomb.
 
 ## Reviews and merging
 
+* Open PRs ready for review, never as drafts: pass `--open` to `gh stack submit --auto`, and leave
+  `--draft` off `gh pr create`. This overrides the default of opening drafts.
 * After opening a PR, stop and let me review it. Merge only when I say to merge that PR or stack.
   "Build it" means write the code and open the PR. An earlier "merge it all" covers only the PRs it
   named.
@@ -195,7 +214,8 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 * More than a handful of review findings go on an artifact with approve, reject, and a comment box
   per finding, saved to its database so you can read my answers back.
 * When I ask a question in a review comment on a PR you opened, answer in chat, not on the GitHub
-  thread. If the answer changes code, push it and say so in chat.
+  thread. If the answer changes code, push it and say so in chat. After pushing a fix for my
+  review comment, resolve its thread (GraphQL `resolveReviewThread`) without replying on it.
 * To wait for CI, run `ci-wait` (in `~/.local/bin`). Don't write your own polling loop or use
   `gh pr checks --watch`, which exits early when checks haven't registered yet. `ci-wait` takes a
   PR number, PR URL, branch, or SHA, and defaults to local HEAD, which must be pushed. It waits for
