@@ -13,10 +13,14 @@ export PATH="$HOME/.orbstack/bin:$PATH"
 # the options below.
 # --keep-state keeps its cache volume. A build running right now on Ix fails.
 docker buildx rm --keep-state homelab 2>/dev/null || true
-# Export traces only, with the same settings as the cluster's buildkitd.
+# Traces go to Alloy with the same settings as the cluster's buildkitd. Metrics go to Alloy too,
+# because Prometheus can't scrape this container, and service.instance.id names the node in them.
 docker buildx create --name homelab --node ix-arm64 --driver docker-container --platform linux/arm64 \
   --driver-opt env.OTEL_SERVICE_NAME=buildkitd \
+  --driver-opt env.OTEL_RESOURCE_ATTRIBUTES=service.instance.id=ix-arm64 \
   --driver-opt env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://alloy.services.coderinserepeat.com:4318/v1/traces \
   --driver-opt env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf \
+  --driver-opt env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=https://alloy.services.coderinserepeat.com:4318/v1/metrics \
+  --driver-opt env.OTEL_EXPORTER_OTLP_METRICS_PROTOCOL=http/protobuf \
   orbstack
 docker buildx inspect --bootstrap homelab >/dev/null
