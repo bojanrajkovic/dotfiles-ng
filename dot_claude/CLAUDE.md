@@ -2,7 +2,9 @@
 
 - Project docs document what _is_, not the journey — cut "we tried X", "empirically observed",
   PR/SHA references, and first-person anecdotes. When a fact changes, delete the stale lines;
-  don't reword them as "previously…" or "pending removal".
+  don't reword them as "previously…" or "pending removal". Don't write down facts that change
+  with routine code changes: which file a function lives in, counts, or full lists of call sites.
+  When one goes stale, remove it or generalize it rather than updating it.
 - Default to including a diagram whenever it clarifies a flow, sequence, state machine,
   architecture, or data shape, not only when asked. ASCII diagrams on the terminal, Mermaid in docs.
 - Python — never `pip install` for ad-hoc work. For one-off scripts and tool invocations, use
@@ -208,7 +210,5 @@ These are steps to follow whenever we're building new features, fixing bugs, etc
 * When creating PRs, check the repo's merge strategy / recent PR shapes to match the style. For
   squash merges, assume that the PR body is the merge commit's body, so write it accordingly.
 * Verification content like test plans, screenshots, etc. goes in a PR comment.
-* You may upload screenshots/recordings to the coderinserepeat.com s3 bucket, under the junk folder
-  — look at the folder structure for understanding. The bucket is served from coderinserepeat.com.
-  Upload with no `--acl` (the bucket rejects ACLs) and without `--quiet`, then check the served URL
-  returns 200 before sharing it.
+* Attach screenshots and recordings to a PR comment with
+  `gh pr comment <n> --attach './shot.png#alt text'`, repeating `--attach` for each file.
