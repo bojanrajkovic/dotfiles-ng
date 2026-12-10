@@ -8,7 +8,7 @@ if [ ! -x "$MISE" ]; then
     exit 0
 fi
 
-{{ if eq .hostClass "remote-mac" -}}
+{{ if and (eq .chezmoi.os "darwin") (eq .role "server") -}}
 # gcloud needs a newer Python than the 3.9 that macOS ships, both to install and to run.
 "$MISE" install --yes uv
 "$MISE" exec uv -- uv python install --preview-features python-install-default --default 3.13

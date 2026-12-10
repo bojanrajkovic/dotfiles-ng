@@ -1,12 +1,28 @@
 {{- $profile := promptStringOnce . "profile" "Profile (personal/work)" -}}
-{{- /* server: headless boxes reached over SSH from the Mac (op-forward, op-gate,
-       nerdctl, xdg-open forwarding). desktop: a Linux workstation used directly.
-       remote-mac: a Mac that hosts remote Claude sessions. */ -}}
-{{- $hostClass := promptChoiceOnce . "hostClass" "Host class" (list "server" "desktop" "remote-mac") "server" -}}
+{{- /* role: server hosts run Claude sessions and are reached over SSH (Ix, Junction,
+       Hagal). workstation hosts are the ones you sit at (Caladan, Richese). The OS
+       comes from .chezmoi.os. Each pairing of role and OS is one of four kinds of host.
+
+       Configs written before role existed store hostClass instead. Its values map
+       to a role without a prompt: remote-mac is a server, desktop is a workstation,
+       and server means a server on Linux but a workstation (Caladan) on a Mac. */ -}}
+{{- $role := get . "role" | default "" -}}
+{{- if not $role -}}
+{{-   $hostClass := get . "hostClass" | default "" -}}
+{{-   if eq $hostClass "remote-mac" -}}
+{{-     $role = "server" -}}
+{{-   else if eq $hostClass "desktop" -}}
+{{-     $role = "workstation" -}}
+{{-   else if eq $hostClass "server" -}}
+{{-     $role = ternary "workstation" "server" (eq .chezmoi.os "darwin") -}}
+{{-   else -}}
+{{-     $role = promptChoiceOnce . "role" "Role" (list "server" "workstation") -}}
+{{-   end -}}
+{{- end -}}
 
 [data]
   profile = {{ $profile | quote }}
-  hostClass = {{ $hostClass | quote }}
+  role = {{ $role | quote }}
 {{ if eq $profile "personal" -}}
   sshPrivateKeyItem = "SSH Key - MiniPC Private"
   sshPublicKeyItem = "SSH Key - MiniPC Public"
@@ -15,7 +31,7 @@
 [hooks.read-source-state.pre]
   # Installs the official op before any template reads 1Password.
   command = {{ joinPath .chezmoi.sourceDir ".install-op.sh" | quote }}
-  args = [{{ $hostClass | quote }}]
+  args = [{{ printf "role=%s" $role | quote }}]
 
 [onepassword]
 {{- if eq .chezmoi.os "linux" }}
@@ -29,7 +45,7 @@
   mode = "account"
   # chezmoi runs `op signin` itself only when no session exists.
   prompt = true
-{{- if eq $hostClass "remote-mac" }}
+{{- if and (eq .chezmoi.os "darwin") (eq $role "server") }}
 
 [env]
   # Makes op ask for the account password. Without this setting, op asks the 1Password app to

@@ -36,7 +36,7 @@ sso_account_id = 342356231849
 sso_role_name = ReadOnly
 region = us-east-1
 
-{{ if ne .hostClass "desktop" -}}
+{{ if not (and (eq .chezmoi.os "linux") (eq .role "workstation")) -}}
 [profile loupe-management]
 region = us-east-2
 {{ end -}}

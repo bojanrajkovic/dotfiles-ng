@@ -8,18 +8,30 @@
 # Both OSes: chezmoi reads 1Password with the official op, installed through
 # mise. On Linux it calls op-real, so run `eval "$(op-real signin)"` first.
 #
-# Linux and remote-mac hosts also install op-forward and its `op` shim. Claude
-# sessions use them for op-gate and, on Linux only, for op-mac (see with-op).
-# chezmoi doesn't need them.
+# On servers of both OSes, this script also installs op-forward and its `op`
+# shim. Claude sessions use them for op-gate and, on Linux only, for op-mac (see
+# with-op). chezmoi doesn't need them. On Linux workstations, it still installs
+# op-real and with-op.
 set -eu
 
 # op-forward's apt/dnf repos were dead as of 2026-08-28, so this uses the
 # GitHub release tarball. `op-forward update` self-updates afterwards.
 OP_FORWARD_VERSION="1.1.0"
 
-# The host class comes from .chezmoi.toml.tmpl's hook args. Desktops skip
-# op-forward: they're used directly, not over SSH from the Mac.
-HOST_CLASS="${1:-server}"
+# The role comes from .chezmoi.toml.tmpl's hook args as role=server or
+# role=workstation. The script skips op-forward on workstations, because you
+# use them directly instead of over SSH. A config written before role existed
+# passes its bare hostClass. The case statement below maps it to a role the
+# same way .chezmoi.toml.tmpl does. The role= prefix separates the two Mac
+# cases: role=server is a server, and a bare server from an old config is a
+# workstation.
+case "${1:-}" in
+    role=*) ROLE="${1#role=}" ;;
+    remote-mac) ROLE=server ;;
+    desktop) ROLE=workstation ;;
+    server) if [ "$(uname -s)" = Darwin ]; then ROLE=workstation; else ROLE=server; fi ;;
+    *) echo "Unknown role argument: '${1:-}'" >&2; exit 1 ;;
+esac
 
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin"
@@ -79,7 +91,7 @@ install_op_forward() {
 install_linux() {
     install_op_scripts
 
-    [ "$HOST_CLASS" = desktop ] && return 0
+    [ "$ROLE" = workstation ] && return 0
 
     if [ -x "$BIN/op-forward" ] && [ -x "$BIN/op" ] && [ -f "$TOKEN_DIR/refresh.token" ]; then
         return 0
@@ -107,7 +119,7 @@ case "$(uname -s)" in
     Linux) install_real_op; install_linux ;;
     Darwin)
         install_real_op
-        if [ "$HOST_CLASS" = remote-mac ]; then
+        if [ "$ROLE" = server ]; then
             install_op_scripts
             install_op_forward darwin
         fi

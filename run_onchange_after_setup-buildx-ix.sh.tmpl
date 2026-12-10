@@ -1,5 +1,5 @@
 #!/bin/bash
-{{- if ne .hostClass "remote-mac" }}
+{{- if not (and (eq .chezmoi.os "darwin") (eq .role "server")) }}
 exit 0
 {{- end }}
 # Creates buildx_buildkit_ix-arm64 in OrbStack, the container that runs the arm64 node of the
