@@ -1,0 +1,79 @@
+#!/bin/bash
+{{- if not (and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "fedora") (eq .role "workstation")) }}
+exit 0
+{{- end }}
+# Anthropic ships Claude desktop for Linux only as a .deb. On a Fedora workstation, this script
+# unpacks the newest .deb from Anthropic's apt repo into /usr/lib/claude-desktop. It runs on every
+# apply and installs only when the repo has a version newer than the one installed. Junction's
+# install.sh in the homelab repo (terraform/junction/claude-desktop) does the same for a pinned
+# version.
+#
+# The .deb's maintainer scripts don't run. They add the apt repo, an AppArmor profile and the
+# GNOME Shell search provider, none of which Fedora uses. This script does their other two jobs:
+# the `ccd` link and the MIME types for .mcpb and .skill files.
+set -euo pipefail
+
+base=https://downloads.claude.ai/claude-desktop/apt/stable
+app=/usr/lib/claude-desktop
+marker=$app/.deb-version
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+
+if ! curl -fsSL "$base/dists/stable/main/binary-amd64/Packages" -o Packages; then
+    echo "Can't reach Claude desktop's apt repo, skipping the Claude desktop check" >&2
+    exit 0
+fi
+# The index lists every release, oldest first. Take the highest version.
+version=$(awk 'BEGIN{RS="";FS="\n"} /(^|\n)Package: claude-desktop(\n|$)/ {
+    for (i = 1; i <= NF; i++) if ($i ~ /^Version: /) print substr($i, 10) }' Packages | sort -V | tail -n 1)
+awk -v v="$version" 'BEGIN{RS="";FS="\n"}
+    /(^|\n)Package: claude-desktop(\n|$)/ && $0 ~ "\nVersion: " v "(\n|$)" {print; exit}' Packages >entry
+file=$(sed -n 's/^Filename: //p' entry)
+sha=$(sed -n 's/^SHA256: //p' entry)
+if [ -z "$version" ] || [ -z "$file" ] || [ -z "$sha" ]; then
+    echo "Claude desktop's apt index has no claude-desktop entry" >&2
+    exit 1
+fi
+
+if [ "$(cat "$marker" 2>/dev/null)" = "$version" ]; then
+    exit 0
+fi
+# Swapping the files under a running app crashes it.
+if pgrep -f "^$app/claude-desktop" >/dev/null; then
+    echo "Claude desktop $version is available. Quit Claude and run \`chezmoi apply\` to install it." >&2
+    exit 0
+fi
+
+echo "Installing Claude desktop $version..."
+curl -fsSLo pkg.deb "$base/$file"
+echo "$sha  pkg.deb" | sha256sum -c --quiet -
+ar x pkg.deb
+mkdir x
+tar -xf data.tar.* -C x
+
+sudo rm -rf "$app.new"
+sudo cp -a x/usr/lib/claude-desktop "$app.new"
+sudo chown -R root:root "$app.new"
+sudo chmod 4755 "$app.new/chrome-sandbox"
+sudo rm -rf "$app"
+sudo mv "$app.new" "$app"
+sudo cp -a x/usr/bin/. /usr/bin/
+sudo cp -a x/usr/share/applications/. /usr/share/applications/
+sudo cp -a x/usr/share/icons/. /usr/share/icons/
+sudo cp -a x/usr/share/pixmaps/. /usr/share/pixmaps/
+
+if [ -x "$app/resources/bin/ccd" ]; then
+    sudo ln -sfn ../lib/claude-desktop/resources/bin/ccd /usr/bin/ccd
+fi
+if [ -f "$app/resources/linux-mime/com.anthropic.Claude.xml" ]; then
+    sudo install -m 644 "$app/resources/linux-mime/com.anthropic.Claude.xml" /usr/share/mime/packages/
+    sudo update-mime-database /usr/share/mime
+fi
+sudo gtk-update-icon-cache -q /usr/share/icons/hicolor || true
+sudo update-desktop-database -q /usr/share/applications || true
+sudo restorecon -RF "$app" /usr/bin/claude-desktop
+
+echo "$version" | sudo tee "$marker" >/dev/null
+echo "Claude desktop $version installed."
