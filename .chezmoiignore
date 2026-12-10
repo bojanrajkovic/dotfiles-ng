@@ -24,15 +24,15 @@ label-ssh-forward-ports-selinux.sh
 .config/systemd
 {{ end }}
 
-{{ if and (ne .chezmoi.os "linux") (ne .hostClass "remote-mac") }}
+{{ if and (eq .chezmoi.os "darwin") (eq .role "workstation") }}
 .local/bin/op-gate
 .local/bin/op-real
 .local/bin/with-op
 .config/op-gate.env
 {{ end }}
 
-{{ if eq .hostClass "desktop" }}
-{{- /* No op-forward/op-gate, SSH forwarding, k3s, Emacs, Groundcrew or Loupe here. */}}
+{{ if and (eq .chezmoi.os "linux") (eq .role "workstation") }}
+{{- /* No op-forward/op-gate, SSH forwarding, k3s, Groundcrew or Loupe here. */}}
 .local/bin/op-mac
 .local/bin/op-gate
 .config/op-gate.env
@@ -43,15 +43,16 @@ label-ssh-forward-ports-selinux.sh
 setup-nerdctl-socket-group.sh
 label-ssh-forward-ports-selinux.sh
 enable-linger.sh
-install-spacemacs.sh
-.spacemacs
 .config/groundcrew
 .aws/credentials
 {{ end }}
 
+{{ if eq .role "server" }}
+.config/kitty
+{{ end }}
+
 {{ if ne .chezmoi.os "darwin" }}
 .Brewfile
-{{ if ne .hostClass "desktop" }}.config/kitty{{ end }}
 install-brew-packages.sh
 .local/bin/ssh-remote-xdg-open-handler
 setup-ssh-remote-xdg-open-macos.sh
@@ -59,26 +60,23 @@ setup-ssh-remote-xdg-open-macos.sh
 setup-op-forward-macos.sh
 {{ end }}
 
-{{- /* setup-samba.sh installs Samba with dnf. */ -}}
-{{ if or (ne .chezmoi.os "linux") (ne (get .chezmoi.osRelease "id") "fedora") }}
+{{- /* setup-samba.sh installs Samba with dnf, for the Fedora servers. */ -}}
+{{ if not (and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "fedora") (eq .role "server")) }}
 setup-samba.sh
 {{ end }}
 
-{{ if ne .hostClass "remote-mac" }}
+{{ if not (and (eq .chezmoi.os "darwin") (eq .role "server")) }}
 {{- /* Only Ix needs it, for OrbStack's docker over SSH. */}}
 .zshenv
 {{ end }}
 
-{{ if eq .hostClass "remote-mac" }}
-{{- /* Skip the files for SSH forwarding, the op-forward daemons, Emacs, kitty,
+{{ if and (eq .chezmoi.os "darwin") (eq .role "server") }}
+{{- /* Skip the files for SSH forwarding, the op-forward daemons, kitty,
        Groundcrew, and Paprika. */}}
 .ssh/config
 .local/bin/ssh-remote-xdg-open-handler
 setup-ssh-remote-xdg-open-macos.sh
 setup-op-forward-macos.sh
-install-spacemacs.sh
-.spacemacs
-.config/kitty
 install-kitty-terminfo-macos.sh
 .config/groundcrew
 Library/Preferences/mcp-paprika
@@ -93,11 +91,11 @@ Library
 {{ end }}
 
 {{- /* Only a personal Mac uses the 1Password SSH agent, to reach Ix. */}}
-{{ if or (ne .chezmoi.os "darwin") (ne .profile "personal") (eq .hostClass "remote-mac") }}
+{{ if not (and (eq .chezmoi.os "darwin") (eq .profile "personal") (eq .role "workstation")) }}
 .config/1Password
 {{ end }}
 
-{{- /* Only the laptops use the homelab buildx builder (setup-buildx-homelab.sh). */}}
-{{ if not (or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop")) }}
+{{- /* Only the workstations use the homelab buildx builder (setup-buildx-homelab.sh). */}}
+{{ if ne .role "workstation" }}
 .docker
 {{ end }}

@@ -1,6 +1,6 @@
 #!/bin/bash
-{{- /* Laptops: Macs other than Ix, and Linux desktops. */}}
-{{- if not (or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop")) }}
+{{- /* Workstations: Caladan and Richese. */}}
+{{- if ne .role "workstation" }}
 exit 0
 {{- end }}
 # Sets up the `homelab` buildx builder: amd64 builds on the cluster's buildkitd, arm64 builds in Ix's

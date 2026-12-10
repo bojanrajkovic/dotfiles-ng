@@ -15,7 +15,7 @@
     "CLAUDE_CODE_SHELL": "{{ if ne .chezmoi.os "darwin" }}/usr/bin/bash{{ else if eq .chezmoi.arch "arm64" }}/opt/homebrew/bin/bash{{ else }}/usr/local/bin/bash{{ end }}",
     "DISABLE_AUTOUPDATER": "false",
     "FORCE_AUTOUPDATE_PLUGINS": "true",
-    "CLAUDE_AFK_TIMEOUT_MS": "86400000"{{ if or (and (eq .chezmoi.os "linux") (ne .hostClass "desktop")) (eq .hostClass "remote-mac") }},
+    "CLAUDE_AFK_TIMEOUT_MS": "86400000"{{ if eq .role "server" }},
     "OP_FORWARD_ADDR": "{{ .opGate.addr }}",
     "OP_FORWARD_TOKEN_DIR": "{{ .chezmoi.homeDir }}/{{ .opGate.tokenDir }}",
     "OP_FORWARD_FETCH_TIMEOUT_MS": "{{ .opGate.fetchTimeoutMs }}"{{ end }}
@@ -44,7 +44,7 @@
   "theme": "dark-daltonized",
   "editorMode": "normal",
   "outputStyle": "Concise",
-  "preferredNotifChannel": {{ if has .chezmoi.hostname (list "junction" "hagal") }}"kitty"{{ else }}"notifications_disabled"{{ end }},
+  "preferredNotifChannel": {{ if and (eq .chezmoi.os "linux") (eq .role "server") }}"kitty"{{ else }}"notifications_disabled"{{ end }},
   "teammateMode": "auto",
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,

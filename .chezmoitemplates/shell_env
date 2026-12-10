@@ -1,7 +1,7 @@
 {{- /*
   Environment shared by ~/.zshrc and ~/.bashrc. Everything here must be valid
   in both shells. Included with:
-    {{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi "hostClass" .hostClass
+    {{ template "shell_env" (dict "shell" "zsh" "chezmoi" .chezmoi "role" .role
          "profile" .profile "packageStore" .packageStore) }}
   Claude Code's Bash tool runs under bash (CLAUDE_CODE_SHELL), so this is the
   part of the environment it sees. Keep interactive-only setup (prompt, key
@@ -12,20 +12,16 @@ export XDG_RUNTIME_DIR=/run/user/$(id -u)
 # systemd socket-activates a shared ssh-agent on demand — one agent for every
 # shell/pane, instead of `eval $(ssh-agent)` spawning a new orphaned one per shell.
 # Fedora's unit listens on ssh-agent.socket, Debian's on openssh_agent.
-# elementary/GNOME desktops run gcr-ssh-agent instead.
+# GNOME desktops run gcr-ssh-agent instead.
 for _sock in "$XDG_RUNTIME_DIR/ssh-agent.socket" "$XDG_RUNTIME_DIR/openssh_agent" "$XDG_RUNTIME_DIR/gcr/ssh"; do
   [[ -S "$_sock" ]] && export SSH_AUTH_SOCK="$_sock" && break
 done
 unset _sock
 {{ end -}}
-{{ if or (eq .hostClass "desktop") (eq .hostClass "remote-mac") -}}
-export EDITOR=nano
-{{ else -}}
 export EDITOR="emacsclient -a nano"
-{{ end -}}
 
 {{ if eq .chezmoi.os "darwin" -}}
-{{ if eq .hostClass "remote-mac" -}}
+{{ if eq .role "server" -}}
 # OrbStack's docker CLI lives here. Its docker context finds the socket.
 export PATH="$HOME/.orbstack/bin:$PATH"
 {{- end }}
@@ -57,7 +53,7 @@ export PIP_INDEX_URL="{{ .packageStore }}/simple/"
 # Initialize mise first (sets up PATH)
 eval "$(~/.local/bin/mise activate {{ .shell }})"
 
-{{ if or (eq .chezmoi.os "linux") (eq .hostClass "remote-mac") -}}
+{{ if or (eq .chezmoi.os "linux") (eq .role "server") -}}
 # ~/.local/bin contains the `op` shim (op-forward) and, on Linux, the `xdg-open` shim
 # (ssh_remote_xdg_open). The `op` shim has to come before mise's real `op` on PATH.
 # Bash only needs this one export. zsh re-runs it on every prompt, because mise's
@@ -65,12 +61,12 @@ eval "$(~/.local/bin/mise activate {{ .shell }})"
 export PATH="$HOME/.local/bin:$PATH"
 
 {{ end -}}
-{{ if and (eq .chezmoi.os "linux") (ne .hostClass "desktop") -}}
+{{ if and (eq .chezmoi.os "linux") (eq .role "server") -}}
 # Fedora's chromium package installs chromium-browser; Debian's installs chromium.
 export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH={{ if eq (get .chezmoi.osRelease "id") "fedora" }}/usr/bin/chromium-browser{{ else }}/usr/bin/chromium{{ end }}
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 {{ end -}}
-{{ if or (and (eq .chezmoi.os "darwin") (ne .hostClass "remote-mac")) (eq .hostClass "desktop") -}}
+{{ if eq .role "workstation" -}}
 # Builds run on the homelab buildx builder (docs/runbooks/buildkit.md in the homelab repo). This
 # `docker` function sends buildx's own spans to Alloy, so each build is one trace from this machine
 # through buildkitd. It sets the OTLP variables only for `docker build` and `docker buildx`, because
