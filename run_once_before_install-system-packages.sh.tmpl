@@ -47,8 +47,9 @@ gpgkey=https://downloads.1password.com/linux/keys/1password.asc
 REPO
 fi
 
-# podman and buildah run containers locally. Claude desktop's .deb (see
-# install-claude-desktop.sh) needs the libraries after them.
+# podman and buildah run containers locally. The packages from binutils on are
+# for Claude desktop (see install-claude-desktop.sh). binutils provides `ar` to
+# unpack the .deb, and the rest are the app's runtime dependencies.
 sudo dnf install -y "${packages[@]}" \
     1password \
     1password-cli \
@@ -66,8 +67,9 @@ sudo dnf install -y "${packages[@]}" \
     libXtst \
     xdg-utils
 
-# Fedora doesn't start services on install. Run `sudo tailscale up` once to join
-# the tailnet. Syncthing runs as a user service; it backs ~/Working -> ~/Sync/Working.
+# Fedora leaves services stopped after install, so these lines start them. Run
+# `sudo tailscale up` once to join the tailnet. Syncthing runs as a user service
+# and backs ~/Working -> ~/Sync/Working.
 sudo systemctl enable --now tailscaled.service
 systemctl --user enable --now syncthing.service
 {{ else if $fedora -}}

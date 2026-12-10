@@ -5,12 +5,13 @@ exit 0
 # Anthropic ships Claude desktop for Linux only as a .deb. On a Fedora workstation, this script
 # unpacks the newest .deb from Anthropic's apt repo into /usr/lib/claude-desktop. It runs on every
 # apply and installs only when the repo has a version newer than the one installed. Junction's
-# install.sh in the homelab repo (terraform/junction/claude-desktop) does the same for a pinned
-# version.
+# install.sh in the homelab repo (terraform/junction/claude-desktop) unpacks a pinned
+# version of the same .deb.
 #
-# The .deb's maintainer scripts don't run. They add the apt repo, an AppArmor profile and the
-# GNOME Shell search provider, none of which Fedora uses. This script does their other two jobs:
-# the `ccd` link and the MIME types for .mcpb and .skill files.
+# This script skips the .deb's maintainer scripts, which set up an apt repo, an AppArmor profile
+# and the GNOME Shell search provider for Debian-based systems. It does the maintainer scripts'
+# other two jobs itself: it links `ccd` into /usr/bin and registers the MIME types for .mcpb and
+# .skill files.
 set -euo pipefail
 
 base=https://downloads.claude.ai/claude-desktop/apt/stable
@@ -33,7 +34,7 @@ awk -v v="$version" 'BEGIN{RS="";FS="\n"}
 file=$(sed -n 's/^Filename: //p' entry)
 sha=$(sed -n 's/^SHA256: //p' entry)
 if [ -z "$version" ] || [ -z "$file" ] || [ -z "$sha" ]; then
-    echo "Claude desktop's apt index has no claude-desktop entry" >&2
+    echo "Claude desktop's apt index is missing a complete claude-desktop entry" >&2
     exit 1
 fi
 

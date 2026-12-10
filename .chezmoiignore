@@ -32,7 +32,7 @@ label-ssh-forward-ports-selinux.sh
 {{ end }}
 
 {{ if and (eq .chezmoi.os "linux") (eq .role "workstation") }}
-{{- /* No op-forward/op-gate, SSH forwarding, k3s, Groundcrew or Loupe here. */}}
+{{- /* Skip the files for op-forward/op-gate, SSH forwarding, k3s, Groundcrew and Loupe. */}}
 .local/bin/op-mac
 .local/bin/op-gate
 .config/op-gate.env
@@ -51,8 +51,9 @@ enable-linger.sh
 .config/kitty
 {{ end }}
 
-{{- /* Brew installs Emacs on a Mac after run_once_ scripts run, and a Linux host
-       with no package list has none. Spacemacs waits for the next apply. */}}
+{{- /* chezmoi skips install-spacemacs.sh until emacs is on PATH. On a Mac, brew
+       installs Emacs after the run_once_ scripts run. On a Linux host with no
+       package list, Emacs is missing until you install it. */}}
 {{ if not (lookPath "emacs") }}
 install-spacemacs.sh
 {{ end }}
@@ -66,7 +67,7 @@ setup-ssh-remote-xdg-open-macos.sh
 setup-op-forward-macos.sh
 {{ end }}
 
-{{- /* setup-samba.sh installs Samba with dnf, for the Fedora servers. */ -}}
+{{- /* Only the Fedora servers run setup-samba.sh, which installs Samba with dnf. */ -}}
 {{ if not (and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "fedora") (eq .role "server")) }}
 setup-samba.sh
 {{ end }}

@@ -8,9 +8,10 @@
 # Both OSes: chezmoi reads 1Password with the official op, installed through
 # mise. On Linux it calls op-real, so run `eval "$(op-real signin)"` first.
 #
-# Servers on both OSes also install op-forward and its `op` shim. Claude
-# sessions use them for op-gate and, on Linux only, for op-mac (see with-op).
-# chezmoi doesn't need them. Linux workstations still get op-real and with-op.
+# On servers of both OSes, this script also installs op-forward and its `op`
+# shim. Claude sessions use them for op-gate and, on Linux only, for op-mac (see
+# with-op). chezmoi doesn't need them. On Linux workstations, it still installs
+# op-real and with-op.
 set -eu
 
 # op-forward's apt/dnf repos were dead as of 2026-08-28, so this uses the
@@ -18,10 +19,12 @@ set -eu
 OP_FORWARD_VERSION="1.1.0"
 
 # The role comes from .chezmoi.toml.tmpl's hook args as role=server or
-# role=workstation. Workstations skip op-forward: you use them directly, not
-# over SSH. A config written before role existed passes its bare hostClass,
-# which maps the same way .chezmoi.toml.tmpl maps it. The role= prefix keeps
-# a new Mac server's role=server apart from an old Mac config's bare server.
+# role=workstation. The script skips op-forward on workstations, because you
+# use them directly instead of over SSH. A config written before role existed
+# passes its bare hostClass. The case statement below maps it to a role the
+# same way .chezmoi.toml.tmpl does. The role= prefix separates the two Mac
+# cases: role=server is a server, and a bare server from an old config is a
+# workstation.
 case "${1:-}" in
     role=*) ROLE="${1#role=}" ;;
     remote-mac) ROLE=server ;;

@@ -1,7 +1,7 @@
 {{- $profile := promptStringOnce . "profile" "Profile (personal/work)" -}}
 {{- /* role: server hosts run Claude sessions and are reached over SSH (Ix, Junction,
        Hagal). workstation hosts are the ones you sit at (Caladan, Richese). The OS
-       comes from .chezmoi.os, so role and OS together name the four kinds of host.
+       comes from .chezmoi.os. Each pairing of role and OS is one of four kinds of host.
 
        Configs written before role existed store hostClass instead. Its values map
        to a role without a prompt: remote-mac is a server, desktop is a workstation,
