@@ -54,15 +54,14 @@ mkdir x
 tar -xf data.tar.* -C x
 
 sudo rm -rf "$app.new"
-sudo cp -a x/usr/lib/claude-desktop "$app.new"
-sudo chown -R root:root "$app.new"
+sudo cp -a --no-preserve=ownership x/usr/lib/claude-desktop "$app.new"
 sudo chmod 4755 "$app.new/chrome-sandbox"
 sudo rm -rf "$app"
 sudo mv "$app.new" "$app"
-sudo cp -a x/usr/bin/. /usr/bin/
-sudo cp -a x/usr/share/applications/. /usr/share/applications/
-sudo cp -a x/usr/share/icons/. /usr/share/icons/
-sudo cp -a x/usr/share/pixmaps/. /usr/share/pixmaps/
+sudo cp -a --no-preserve=ownership x/usr/bin/. /usr/bin/
+sudo cp -a --no-preserve=ownership x/usr/share/applications/. /usr/share/applications/
+sudo cp -a --no-preserve=ownership x/usr/share/icons/. /usr/share/icons/
+sudo cp -a --no-preserve=ownership x/usr/share/pixmaps/. /usr/share/pixmaps/
 
 if [ -x "$app/resources/bin/ccd" ]; then
     sudo ln -sfn ../lib/claude-desktop/resources/bin/ccd /usr/bin/ccd

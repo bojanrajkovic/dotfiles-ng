@@ -51,6 +51,12 @@ enable-linger.sh
 .config/kitty
 {{ end }}
 
+{{- /* Brew installs Emacs on a Mac after run_once_ scripts run, and a Linux host
+       with no package list has none. Spacemacs waits for the next apply. */}}
+{{ if not (lookPath "emacs") }}
+install-spacemacs.sh
+{{ end }}
+
 {{ if ne .chezmoi.os "darwin" }}
 .Brewfile
 install-brew-packages.sh
