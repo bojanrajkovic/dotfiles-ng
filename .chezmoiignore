@@ -102,6 +102,13 @@ Library
 .config/1Password
 {{ end }}
 
+{{- /* Only the Linux workstations run X11 apps through xwayland-satellite. */}}
+{{ if not (and (eq .chezmoi.os "linux") (eq .role "workstation")) }}
+.config/systemd/user/xwayland-satellite.service.d
+.config/systemd/user/graphical-session.target.wants
+.config/environment.d
+{{ end }}
+
 {{- /* Only the workstations use the homelab buildx builder (setup-buildx-homelab.sh). */}}
 {{ if ne .role "workstation" }}
 .docker

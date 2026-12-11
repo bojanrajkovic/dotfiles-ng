@@ -50,10 +50,12 @@ fi
 # podman and buildah run containers locally. The packages from binutils on are
 # for Claude desktop (see install-claude-desktop.sh). binutils provides `ar` to
 # unpack the .deb, and the rest are the app's runtime dependencies.
+# xwayland-satellite provides an X11 display for apps such as Bambu Studio.
 sudo dnf install -y "${packages[@]}" \
     1password \
     1password-cli \
     wl-clipboard \
+    xwayland-satellite \
     git \
     curl \
     kitty \
