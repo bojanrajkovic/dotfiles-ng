@@ -74,6 +74,20 @@ sudo dnf install -y "${packages[@]}" \
 # and backs ~/Working -> ~/Sync/Working.
 sudo systemctl enable --now tailscaled.service
 systemctl --user enable --now syncthing.service
+
+# sched_ext schedulers. Fedora packages only old standalone scx_* builds, so
+# this installs scx-scheds (which contains scx_lavd) from the CachyOS addons
+# COPR. Fedora's own kernel already enables CONFIG_SCHED_CLASS_EXT, so the
+# COPR's CachyOS kernel isn't needed. At boot, scx_loader.service starts the
+# scheduler that default_sched sets in /etc/scx_loader/config.toml.
+sudo dnf copr enable -y bieszczaders/kernel-cachyos-addons
+sudo dnf install -y scx-scheds scx-tools
+sudo install -d /etc/scx_loader
+sudo tee /etc/scx_loader/config.toml >/dev/null <<'CONF'
+default_sched = "scx_lavd"
+default_mode = "Auto"
+CONF
+sudo systemctl enable --now scx_loader.service
 {{ else if $fedora -}}
 echo "Installing Fedora server packages..."
 
