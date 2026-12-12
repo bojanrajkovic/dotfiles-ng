@@ -110,6 +110,11 @@ Library
 .config/environment.d
 {{ end }}
 
+{{- /* Only Fedora workstations run Claude desktop from install-claude-desktop.sh. */}}
+{{ if not (and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "fedora") (eq .role "workstation")) }}
+.local/bin/update-claude
+{{ end }}
+
 {{- /* Only the workstations use the homelab buildx builder (setup-buildx-homelab.sh). */}}
 {{ if ne .role "workstation" }}
 .docker

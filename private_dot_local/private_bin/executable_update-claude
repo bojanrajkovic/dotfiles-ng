@@ -1,0 +1,25 @@
+#!/bin/bash
+# Update Claude desktop on a Fedora workstation. Run it from a terminal outside Claude: a terminal
+# inside Claude closes when you quit the app. It asks for your sudo password up front, waits for
+# you to quit Claude, runs the installer from chezmoi's install-claude-desktop script, then starts
+# Claude again.
+set -euo pipefail
+
+app=/usr/lib/claude-desktop
+
+sudo -v
+
+if pgrep -f "^$app/claude-desktop" >/dev/null; then
+    echo "Waiting for Claude to quit..."
+    while pgrep -f "^$app/claude-desktop" >/dev/null; do
+        sudo -v
+        sleep 2
+    done
+fi
+
+# Render and run only the install script. Plain `chezmoi apply` would also work, but it runs
+# every other script.
+chezmoi execute-template <"$(chezmoi source-path)/run_after_install-claude-desktop.sh.tmpl" | bash
+
+echo "Starting Claude..."
+setsid nohup /usr/bin/claude-desktop >/dev/null 2>&1 &
