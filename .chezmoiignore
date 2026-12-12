@@ -14,6 +14,7 @@ setup-samba.sh
 {{ if ne .chezmoi.os "linux" }}
 install-system-packages.sh
 enable-linger.sh
+enable-ssh-agent-socket.sh
 setup-nerdctl-socket-group.sh
 label-ssh-forward-ports-selinux.sh
 .local/bin/open-local
