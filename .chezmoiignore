@@ -115,6 +115,14 @@ Library
 .local/bin/update-claude
 {{ end }}
 
+{{- /* Only the Linux servers, Junction and Hagal, run the groundcrew daemon. */}}
+{{ if not (and (eq .chezmoi.os "linux") (eq .role "server")) }}
+.config/groundcrew/config.toml
+.config/systemd/user/groundcrew.service
+.config/systemd/user/groundcrew-failed.service
+restart-groundcrew.sh
+{{ end }}
+
 {{- /* Only the workstations use the homelab buildx builder (setup-buildx-homelab.sh). */}}
 {{ if ne .role "workstation" }}
 .docker
