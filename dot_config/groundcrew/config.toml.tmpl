@@ -10,3 +10,8 @@ post_pull = ["mise", "install"]
 # No anchor session in the repo root; restarts defer until sessions end.
 create_session_in_dir = false
 permission_mode = "auto"
+
+[github]
+# Numeric GitHub user IDs whose /claude comments start sessions in repos
+# added with --github.
+allowed_user_ids = [110747]

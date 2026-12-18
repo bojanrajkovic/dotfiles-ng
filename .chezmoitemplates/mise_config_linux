@@ -7,7 +7,7 @@
 "github:moby/buildkit" = { version = "latest", postinstall = "sudo ln -sf $MISE_TOOL_INSTALL_PATH/buildctl /usr/local/bin/buildctl" }
 # The groundcrew fleet daemon, pinned to a release. restart-groundcrew.sh
 # restarts the daemon when the pin changes.
-"pypi:bojanrajkovic/groundcrew" = "0.2.0"
+"pypi:bojanrajkovic/groundcrew" = "0.3.0"
 {{ else -}}
 # Desktops run containers with podman and build on the homelab buildx builder
 # (docs/runbooks/buildkit.md in the homelab repo). The Docker CLI runs buildx and
