@@ -1,0 +1,12 @@
+# groundcrew settings — see docs/configuration.md in the repo.
+
+[notify]
+command = ["{{ .chezmoi.homeDir }}/Projects/groundcrew/contrib/notify-pushover"]
+
+[hooks]
+post_pull = ["mise", "install"]
+
+[claude]
+# No anchor session in the repo root; restarts defer until sessions end.
+create_session_in_dir = false
+permission_mode = "auto"
