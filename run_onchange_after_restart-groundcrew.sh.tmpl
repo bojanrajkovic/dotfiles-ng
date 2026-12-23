@@ -1,11 +1,28 @@
 #!/bin/bash
-# Reruns when the units, config.toml, or the pinned version in the mise
-# template change. chezmoi runs scripts in name order, so this one runs after
-# mise-install.sh has installed the pinned version.
+# Reruns when the service files, config.toml, or the groundcrew version changes.
+# chezmoi runs scripts in name order, so this one runs after mise-install.sh has
+# installed that version.
+# version: {{ .groundcrewVersion }}
+# config.toml: {{ include "dot_config/groundcrew/config.toml.tmpl" | sha256sum }}
+{{ if eq .chezmoi.os "darwin" -}}
+# com.groundcrew.daemon.plist: {{ include "Library/LaunchAgents/com.groundcrew.daemon.plist.tmpl" | sha256sum }}
+# groundcrew-wrapper.sh: {{ include "dot_config/groundcrew/executable_groundcrew-wrapper.sh" | sha256sum }}
+set -euo pipefail
+
+label=com.groundcrew.daemon
+domain="gui/$(id -u)"
+
+# The new daemon re-adopts the supervisors that survive the restart, so every
+# session keeps running. bootstrap fails while the old job is still stopping, so
+# bootout runs with --wait, which returns after the job has stopped. If
+# `claude update` is running, the wait can last several minutes.
+if launchctl print "$domain/$label" &>/dev/null; then
+    launchctl bootout --wait "$domain/$label"
+fi
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"
+{{ else -}}
 # groundcrew.service: {{ include "dot_config/systemd/user/groundcrew.service" | sha256sum }}
 # groundcrew-failed.service: {{ include "dot_config/systemd/user/groundcrew-failed.service" | sha256sum }}
-# config.toml: {{ include "dot_config/groundcrew/config.toml.tmpl" | sha256sum }}
-# mise_config_linux: {{ include ".chezmoitemplates/mise_config_linux" | sha256sum }}
 set -euo pipefail
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
@@ -20,3 +37,4 @@ systemctl --user enable groundcrew.service
 # The new daemon re-adopts the supervisors that survive the restart, so every
 # session keeps running.
 systemctl --user restart groundcrew.service
+{{ end -}}

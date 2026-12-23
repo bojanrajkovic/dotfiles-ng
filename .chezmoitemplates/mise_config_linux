@@ -5,9 +5,8 @@
 # fails in mise 2026.10. github: flattens the tarball, so buildctl sits at the
 # install root.
 "github:moby/buildkit" = { version = "latest", postinstall = "sudo ln -sf $MISE_TOOL_INSTALL_PATH/buildctl /usr/local/bin/buildctl" }
-# The groundcrew fleet daemon, pinned to a release. restart-groundcrew.sh
-# restarts the daemon when the pin changes.
-"pypi:bojanrajkovic/groundcrew" = "0.3.0"
+# The groundcrew fleet daemon. .chezmoidata.yaml sets the version.
+"pypi:bojanrajkovic/groundcrew" = {{ .groundcrewVersion | quote }}
 {{ else -}}
 # Desktops run containers with podman and build on the homelab buildx builder
 # (docs/runbooks/buildkit.md in the homelab repo). The Docker CLI runs buildx and
