@@ -13,7 +13,7 @@ packageStore: https://packages.services.coderinserepeat.com
 
 # The groundcrew version that every server runs. restart-groundcrew.sh restarts
 # the daemon when the version changes.
-groundcrewVersion: "0.3.0"
+groundcrewVersion: "0.3.1"
 
 # Remote Linux hosts to set up SSH reverse-forwarding to, from Mac clients:
 # ssh_remote_xdg_open (browser URL opening) and op-forward (1Password CLI
