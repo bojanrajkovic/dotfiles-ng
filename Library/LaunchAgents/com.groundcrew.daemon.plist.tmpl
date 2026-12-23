@@ -21,11 +21,11 @@
          This setting leaves the Claude sessions running, and the next daemon re-adopts them. -->
     <key>AbandonProcessGroup</key>
     <true/>
-    <!-- launchd kills the wrapper if it's still running this many seconds after SIGTERM, and the
-         daemon would keep running without it. The nightly `claude update` can take 600 seconds,
-         so the timeout is longer than that. -->
+    <!-- launchd kills the wrapper if it's still running this many seconds after SIGTERM. The
+         maximum is 60. If the nightly `claude update` takes longer, launchd kills only the wrapper.
+         The daemon has already received SIGTERM and exits when the update finishes. -->
     <key>ExitTimeOut</key>
-    <integer>650</integer>
+    <integer>60</integer>
     <key>StandardOutPath</key>
     <string>{{ .chezmoi.homeDir }}/Library/Logs/groundcrew.log</string>
     <key>StandardErrorPath</key>

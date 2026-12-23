@@ -14,8 +14,8 @@ domain="gui/$(id -u)"
 
 # The new daemon re-adopts the supervisors that survive the restart, so every
 # session keeps running. bootstrap fails while the old job is still stopping, so
-# bootout runs with --wait, which returns after the job has stopped. If
-# `claude update` is running, the wait can last several minutes.
+# bootout runs with --wait and returns after the job has stopped. The wait lasts
+# up to 60 seconds.
 if launchctl print "$domain/$label" &>/dev/null; then
     launchctl bootout --wait "$domain/$label"
 fi
