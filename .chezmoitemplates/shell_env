@@ -50,6 +50,13 @@ export pnpm_config_registry="{{ .packageStore }}/npm/"
 export PIP_INDEX_URL="{{ .packageStore }}/simple/"
 
 {{ end -}}
+{{ if eq .chezmoi.os "darwin" -}}
+# macOS puts Homebrew after /bin on PATH, so `env bash` would run Apple's bash 3.2. Move Homebrew
+# ahead of the system directories. Keep this line above mise activate, so that mise's tools come
+# before Homebrew's.
+eval "$({{ if eq .chezmoi.arch "arm64" }}/opt/homebrew{{ else }}/usr/local{{ end }}/bin/brew shellenv {{ .shell }})"
+
+{{ end -}}
 # Initialize mise first (sets up PATH)
 eval "$(~/.local/bin/mise activate {{ .shell }})"
 
