@@ -15,8 +15,8 @@ set +a
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 # launchd sends SIGTERM only to this script. Without the trap, the script exits
-# while the daemon keeps running, and launchd starts a second daemon the next
-# time it runs the script.
+# and the daemon keeps running. The next time launchd runs the script, the
+# script starts a second daemon.
 groundcrew daemon &
 pid=$!
 trap 'kill -TERM "$pid"' TERM
