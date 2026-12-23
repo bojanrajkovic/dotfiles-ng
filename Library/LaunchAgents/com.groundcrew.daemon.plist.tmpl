@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.groundcrew.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{ .chezmoi.homeDir }}/.config/groundcrew/groundcrew-wrapper.sh</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- launchd restarts the job only after a failure. The wrapper exits 0 when config.toml is
+         invalid, so launchd doesn't restart it. -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <!-- By default, launchd kills every process in the job's process group when the job stops.
+         This setting leaves the Claude sessions running, and the next daemon re-adopts them. -->
+    <key>AbandonProcessGroup</key>
+    <true/>
+    <!-- launchd kills the wrapper if it's still running this many seconds after SIGTERM, and the
+         daemon would keep running without it. The nightly `claude update` can take 600 seconds,
+         so the timeout is longer than that. -->
+    <key>ExitTimeOut</key>
+    <integer>650</integer>
+    <key>StandardOutPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/groundcrew.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/groundcrew.log</string>
+</dict>
+</plist>

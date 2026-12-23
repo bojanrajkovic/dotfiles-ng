@@ -33,7 +33,7 @@ label-ssh-forward-ports-selinux.sh
 {{ end }}
 
 {{ if and (eq .chezmoi.os "linux") (eq .role "workstation") }}
-{{- /* Skip the files for op-forward/op-gate, SSH forwarding, k3s, Groundcrew and Loupe. */}}
+{{- /* Skip the files for op-forward/op-gate, SSH forwarding, k3s and Loupe. */}}
 .local/bin/op-mac
 .local/bin/op-gate
 .config/op-gate.env
@@ -44,7 +44,6 @@ label-ssh-forward-ports-selinux.sh
 setup-nerdctl-socket-group.sh
 label-ssh-forward-ports-selinux.sh
 enable-linger.sh
-.config/groundcrew
 .aws/credentials
 {{ end }}
 
@@ -80,13 +79,12 @@ setup-samba.sh
 
 {{ if and (eq .chezmoi.os "darwin") (eq .role "server") }}
 {{- /* Skip the files for SSH forwarding, the op-forward daemons, kitty,
-       Groundcrew, and Paprika. */}}
+       and Paprika. */}}
 .ssh/config
 .local/bin/ssh-remote-xdg-open-handler
 setup-ssh-remote-xdg-open-macos.sh
 setup-op-forward-macos.sh
 install-kitty-terminfo-macos.sh
-.config/groundcrew
 Library/Preferences/mcp-paprika
 {{ end }}
 
@@ -115,12 +113,17 @@ Library
 .local/bin/update-claude
 {{ end }}
 
-{{- /* Only the Linux servers, Junction and Hagal, run the groundcrew daemon. */}}
-{{ if not (and (eq .chezmoi.os "linux") (eq .role "server")) }}
-.config/groundcrew/config.toml
+{{- /* Only the servers run the groundcrew daemon. systemd starts it on Linux,
+       and launchd starts it on a Mac. */}}
+{{ if ne .role "server" }}
+.config/groundcrew
 .config/systemd/user/groundcrew.service
 .config/systemd/user/groundcrew-failed.service
+Library/LaunchAgents
 restart-groundcrew.sh
+{{ end }}
+{{ if ne .chezmoi.os "darwin" }}
+.config/groundcrew/groundcrew-wrapper.sh
 {{ end }}
 
 {{- /* Only the workstations use the homelab buildx builder (setup-buildx-homelab.sh). */}}
